@@ -1,0 +1,143 @@
+﻿@using ForumMVC.Data
+@using ForumMVC.Infrastructure
+@inject IForumRepository ForumRepo
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var userId = User.GetUserId();
+    var unreadCount = User.Identity?.IsAuthenticated == true && userId.HasValue
+        ? ForumRepo.GetUnreadCountForUser(userId.Value)
+        : 0;
+}
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - OpenTalk</title>
+    <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap"
+    rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ForumMVC.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/forum.css" asp-append-version="true" />
+</head>
+
+<body class="forum-body">
+    <div class="forum-utility-bar">
+        <div class="container forum-container d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+            <span>OpenTalk · Le forum ouvert à toutes les conversations</span>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <span class="d-none d-sm-inline">
+                    Connecté : @User.Identity.Name
+                    @(User.IsInRole("Moderateur") ? "· Modérateur" : "· Membre")
+                </span>
+            }
+            else
+            {
+                <span class="d-none d-sm-inline">Forum de discussion · Accès visiteur</span>
+            }
+        </div>
+    </div>
+
+    <header class="forum-header">
+        <div class="container forum-container">
+            <nav class="navbar navbar-expand-lg forum-navbar">
+                <a class="navbar-brand forum-brand" asp-controller="Home" asp-action="Index"
+                   aria-label="OpenTalk, Your space. Your voice. Your discussions.">
+                    <span class="opentalk-brand-mark" aria-hidden="true">O</span>
+                    <span class="opentalk-brand-copy">
+                        <span>OpenTalk</span>
+                        <small>Your space. Your voice. Your discussions.</small>
+                    </span>
+                </a>
+                <button class="navbar-toggler forum-navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#forumMainNav" aria-controls="forumMainNav" aria-expanded="false"
+                        aria-label="Ouvrir ou fermer le menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="forumMainNav">
+                    <ul class="navbar-nav ms-lg-auto align-items-lg-center">
+                        <li class="nav-item">
+                            <a class="nav-link forum-nav-link @(currentController == "Home" ? "active" : "")"
+                               aria-current="@(currentController == "Home" ? "page" : null)"
+                               asp-controller="Home" asp-action="Index">Accueil</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link forum-nav-link @(currentController == "Forums" ? "active" : "")"
+                               aria-current="@(currentController == "Forums" ? "page" : null)"
+                               asp-controller="Forums" asp-action="Index">Forums</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link forum-nav-link @(currentController == "Discussions" ? "active" : "")"
+                               aria-current="@(currentController == "Discussions" ? "page" : null)"
+                               asp-controller="Discussions" asp-action="Index">Discussions</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link forum-nav-link" asp-controller="Search" asp-action="Index">Recherche</a>
+                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link forum-nav-link" asp-controller="Unread" asp-action="Index">
+                                    Messages non lus
+                                    @if (unreadCount > 0)
+                                    {
+                                        <span class="badge bg-danger">@unreadCount</span>
+                                    }
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link forum-nav-link" asp-controller="Profile" asp-action="Index">Profil</a>
+                            </li>
+                            @if (User.IsInRole("Moderateur"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link forum-nav-link" asp-controller="Admin" asp-action="Index">Modération</a>
+                                </li>
+                            }
+                            <li class="nav-item ms-lg-2">
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                    <button class="nav-link forum-nav-link" type="submit">Déconnexion</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item ms-lg-2">
+                                <a class="nav-link forum-nav-link" asp-controller="Account" asp-action="Login">Connexion</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">S’inscrire</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container forum-container">
+            <main role="main" class="forum-main">
+                @RenderBody()
+            </main>
+        </div>
+
+        <footer class="forum-footer">
+            <div class="container forum-container">
+                <span>&copy; @DateTime.UtcNow.Year - OpenTalk</span>
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Confidentialité</a>
+            </div>
+        </footer>
+        <script src="~/lib/jquery/dist/jquery.min.js"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="~/js/site.js" asp-append-version="true"></script>
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
+
+</html>

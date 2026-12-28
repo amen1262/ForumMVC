@@ -1,0 +1,108 @@
+@model ForumMVC.Models.ViewModels.ProfilePageViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Profil utilisateur";
+}
+
+<section class="profile-page">
+    <header class="feature-page-header">
+        <div>
+            <p class="feature-page-kicker forum-metadata">Espace membre</p>
+            <h1 class="feature-page-title">Profil utilisateur</h1>
+        </div>
+    </header>
+
+    @if (TempData["ProfileMessage"] is string profileMessage)
+    {
+        <div class="alert alert-success" role="status">@profileMessage</div>
+    }
+
+    <div class="row g-4 align-items-start">
+        <aside class="col-lg-4">
+            <section class="profile-identity">
+                <div class="profile-identity-heading">
+                    @if (!string.IsNullOrWhiteSpace(Model.Profile.AvatarUrl))
+                    {
+                        <img class="profile-avatar"
+                             src="@Model.Profile.AvatarUrl"
+                             alt="Avatar de @Model.Profile.Pseudonyme"
+                             referrerpolicy="no-referrer" />
+                    }
+                    else
+                    {
+                        <span class="profile-avatar" aria-hidden="true">
+                            @Model.Profile.Pseudonyme.Substring(0, 1).ToUpperInvariant()
+                        </span>
+                    }
+                    <div>
+                        <h2>@Model.Profile.Pseudonyme</h2>
+                        <span class="profile-status">Compte actif</span>
+                    </div>
+                </div>
+                <dl class="profile-details">
+                    <div>
+                        <dt>Adresse e-mail</dt>
+                        <dd>@Model.Profile.Email</dd>
+                    </div>
+                    <div>
+                        <dt>Inscription</dt>
+                        <dd>@Model.Profile.DateInscription.ToString("dd MMM yyyy", CultureInfo.GetCultureInfo("fr-FR"))</dd>
+                    </div>
+                </dl>
+                @if (!string.IsNullOrWhiteSpace(Model.Profile.Signature))
+                {
+                    <p class="profile-signature">@Model.Profile.Signature</p>
+                }
+            </section>
+        </aside>
+
+        <div class="col-lg-8">
+            <section class="profile-panel">
+                <h2>Informations publiques</h2>
+                <form asp-controller="Profile" asp-action="Update" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <div class="mb-3">
+                        <label asp-for="Profile.AvatarUrl" class="form-label">Adresse HTTPS de l’avatar</label>
+                        <input asp-for="Profile.AvatarUrl" class="form-control" type="url" autocomplete="url" />
+                        <span asp-validation-for="Profile.AvatarUrl" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Profile.Signature" class="form-label">Signature</label>
+                        <textarea asp-for="Profile.Signature" class="form-control" rows="3" maxlength="500"></textarea>
+                        <span asp-validation-for="Profile.Signature" class="text-danger"></span>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Enregistrer le profil</button>
+                </form>
+            </section>
+
+            <section class="profile-panel profile-panel-muted mt-4">
+                <h2>Changer de mot de passe</h2>
+                <form asp-controller="Profile" asp-action="ChangePassword" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <div class="mb-3">
+                        <label asp-for="PasswordForm.CurrentPassword" class="form-label">Mot de passe actuel</label>
+                        <input asp-for="PasswordForm.CurrentPassword" class="form-control" autocomplete="current-password" />
+                        <span asp-validation-for="PasswordForm.CurrentPassword" class="text-danger"></span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="PasswordForm.NewPassword" class="form-label">Nouveau mot de passe</label>
+                            <input asp-for="PasswordForm.NewPassword" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="PasswordForm.NewPassword" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="PasswordForm.ConfirmPassword" class="form-label">Confirmation</label>
+                            <input asp-for="PasswordForm.ConfirmPassword" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="PasswordForm.ConfirmPassword" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <button class="btn btn-outline-primary mt-3" type="submit">Mettre à jour le mot de passe</button>
+                </form>
+            </section>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

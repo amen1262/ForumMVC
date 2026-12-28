@@ -1,0 +1,207 @@
+@model ForumMVC.Models.ViewModels.AdminViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Modération";
+    int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var currentUserId);
+}
+
+<section class="moderation-page">
+    <header class="feature-page-header">
+        <div>
+            <p class="feature-page-kicker forum-metadata">Administration du forum</p>
+            <h1 class="feature-page-title">Modération</h1>
+            <p class="feature-page-intro">Gérez les inscriptions, les comptes et la structure des forums.</p>
+        </div>
+        <span class="moderation-role">Connecté : @User.Identity?.Name · Modérateur</span>
+    </header>
+
+    @if (TempData["ModerationMessage"] is string success)
+    {
+        <div class="alert alert-success" role="status">@success</div>
+    }
+    @if (TempData["ModerationError"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <section class="moderation-panel mt-4" aria-labelledby="pending-accounts-heading">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <h2 id="pending-accounts-heading" class="mb-0">Inscriptions en attente</h2>
+            <span class="moderation-tab-count">@Model.PendingAccounts.Count</span>
+        </div>
+        @if (Model.PendingAccounts.Count == 0)
+        {
+            <p class="mb-0 text-body-secondary">Aucune demande en attente.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle moderation-table">
+                    <thead>
+                        <tr><th>Pseudonyme</th><th>E-mail</th><th>Date</th><th>Décision</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var account in Model.PendingAccounts)
+                        {
+                            <tr>
+                                <td>@account.Pseudonyme</td>
+                                <td>@account.Email</td>
+                                <td>@account.DateInscription.ToString("dd MMM yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))</td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <form asp-action="Approve" asp-route-id="@account.Id" method="post">
+                                            <button class="btn btn-sm btn-success" type="submit">Approuver</button>
+                                        </form>
+                                        <form asp-action="Reject" asp-route-id="@account.Id" method="post">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Refuser</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="moderation-panel mt-4" aria-labelledby="accounts-heading">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <h2 id="accounts-heading" class="mb-0">Comptes</h2>
+            <span class="moderation-tab-count">@Model.Accounts.Count</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle moderation-table">
+                <thead>
+                    <tr><th>Pseudonyme</th><th>E-mail</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var account in Model.Accounts)
+                    {
+                        <tr>
+                            <td>@account.Pseudonyme</td>
+                            <td>@account.Email</td>
+                            <td>
+                                @if (account.Id != currentUserId && account.Statut is ForumMVC.Models.StatutCompte.Actif or ForumMVC.Models.StatutCompte.Suspendu)
+                                {
+                                    <form asp-action="ChangeRole" asp-route-id="@account.Id" method="post" class="d-flex gap-2">
+                                        <select class="form-select form-select-sm" name="role" aria-label="Rôle de @account.Pseudonyme">
+                                            <option value="Membre" selected="@(account.Role == ForumMVC.Models.RoleUtilisateur.Membre)">Membre</option>
+                                            <option value="Moderateur" selected="@(account.Role == ForumMVC.Models.RoleUtilisateur.Moderateur)">Modérateur</option>
+                                        </select>
+                                        <button class="btn btn-sm btn-outline-primary" type="submit">Enregistrer</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    @account.Role
+                                    if (account.Id == currentUserId)
+                                    {
+                                        <span class="text-body-secondary">(vous)</span>
+                                    }
+                                }
+                            </td>
+                            <td>@account.Statut</td>
+                            <td>
+                                @if (account.Id != currentUserId && account.Statut == ForumMVC.Models.StatutCompte.Actif)
+                                {
+                                    <form asp-action="SuspendAccount" asp-route-id="@account.Id" method="post">
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">Suspendre</button>
+                                    </form>
+                                }
+                                else if (account.Statut == ForumMVC.Models.StatutCompte.Suspendu)
+                                {
+                                    <form asp-action="ReactivateAccount" asp-route-id="@account.Id" method="post">
+                                        <button class="btn btn-sm btn-outline-success" type="submit">Réactiver</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-body-secondary">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="moderation-panel mt-4" aria-labelledby="categories-heading">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <h2 id="categories-heading" class="mb-0">Catégories</h2>
+            <a class="btn btn-sm btn-primary" asp-action="CreateCategory">Ajouter une catégorie</a>
+        </div>
+        @if (Model.Categories.Count == 0)
+        {
+            <p class="text-body-secondary">Aucune catégorie.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle moderation-table">
+                    <thead>
+                        <tr><th>Ordre</th><th>Nom</th><th>Description</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <tr>
+                                <td>@category.OrdreAffichage</td>
+                                <td>@category.Nom</td>
+                                <td>@category.Description</td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <a class="btn btn-sm btn-outline-primary" asp-action="EditCategory" asp-route-id="@category.Id">Modifier</a>
+                                        <form asp-action="DeleteCategory" asp-route-id="@category.Id" method="post">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="moderation-panel mt-4" aria-labelledby="forums-heading">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <h2 id="forums-heading" class="mb-0">Forums</h2>
+            <a class="btn btn-sm btn-primary" asp-action="CreateForum">Ajouter un forum</a>
+        </div>
+        @if (Model.Forums.Count == 0)
+        {
+            <p class="text-body-secondary">Aucun forum.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle moderation-table">
+                    <thead>
+                        <tr><th>Nom</th><th>Catégorie</th><th>Description</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var forum in Model.Forums)
+                        {
+                            <tr>
+                                <td>@forum.Titre</td>
+                                <td>@forum.CategoryName</td>
+                                <td>@forum.Description</td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <a class="btn btn-sm btn-outline-primary" asp-action="EditForum" asp-route-id="@forum.Id">Modifier</a>
+                                        <form asp-action="DeleteForum" asp-route-id="@forum.Id" method="post">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</section>

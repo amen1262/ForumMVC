@@ -1,0 +1,68 @@
+@model ForumMVC.Models.ViewModels.SearchViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Recherche";
+}
+
+<section class="search-page">
+    <header class="search-page-header">
+        <p class="feature-page-kicker forum-metadata">Recherche dans les discussions</p>
+        <h1 class="feature-page-title">Rechercher une discussion</h1>
+        <p class="feature-page-intro">
+            Recherchez dans les titres, les messages, les mots-clés et les réponses.
+        </p>
+        <form class="search-form" asp-controller="Search" asp-action="Index" method="get" role="search">
+            <label class="visually-hidden" asp-for="Query">Mots-clés</label>
+            <input asp-for="Query" class="form-control" type="search"
+                   placeholder="Ex. algèbre, onde, algorithme" autocomplete="off" />
+            <button class="btn btn-primary" type="submit">Rechercher</button>
+        </form>
+        <span asp-validation-for="Query" class="text-danger"></span>
+    </header>
+
+    @if (string.IsNullOrWhiteSpace(Model.Query))
+    {
+        <p class="search-results-heading mt-4">Saisissez un ou plusieurs mots pour lancer la recherche.</p>
+    }
+    else if (Model.Results.Count == 0)
+    {
+        <div class="search-empty mt-4" role="status">
+            <h2>Aucune discussion ne correspond à « @Model.Query »</h2>
+            <p>Essayez un autre terme ou une autre orthographe.</p>
+        </div>
+    }
+    else
+    {
+        <div class="search-results-heading mt-4">
+            <p role="status">
+                @Model.Results.Count résultat(s) pour « @Model.Query »
+            </p>
+        </div>
+
+        <div class="search-results">
+            @foreach (var result in Model.Results)
+            {
+                <article class="search-result">
+                    <p class="search-result-meta forum-metadata">
+                        @result.CategoryName · @result.ForumTitle ·
+                        @result.LastActivity.ToString("dd MMM yyyy", CultureInfo.GetCultureInfo("fr-FR"))
+                    </p>
+                    <h2 class="search-result-title">
+                        <a asp-controller="Discussions" asp-action="Details" asp-route-id="@result.Id">
+                            @result.Title
+                        </a>
+                    </h2>
+                    <div class="discussion-topic-tags">
+                        @foreach (var keyword in result.Keywords)
+                        {
+                            <span>@keyword</span>
+                        }
+                    </div>
+                    <span class="search-result-author">
+                        Proposé par @result.Author · @result.ReplyCount réponse(s)
+                    </span>
+                </article>
+            }
+        </div>
+    }
+</section>

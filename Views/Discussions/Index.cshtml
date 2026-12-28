@@ -1,0 +1,109 @@
+@model ForumMVC.Models.ViewModels.DiscussionListViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = Model.ForumTitle;
+}
+
+<section class="discussion-list-page">
+    <nav aria-label="Fil d’Ariane">
+        <ol class="breadcrumb discussion-breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Accueil</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Forums" asp-action="Index">Forums</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.ForumTitle</li>
+        </ol>
+    </nav>
+
+    <header class="discussion-list-header">
+        <div>
+            <p class="discussion-list-kicker forum-metadata">@Model.CategoryName · Discussions</p>
+            <h1 class="discussion-list-title">@Model.ForumTitle</h1>
+            <p class="discussion-list-intro">Discussions classées par ordre chronologique inverse du dernier message publié.</p>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="discussion-list-count forum-metadata">@Model.Discussions.Count discussions</span>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                @if (Model.ForumId.HasValue)
+                {
+                    <a class="btn btn-primary" asp-controller="Discussions" asp-action="Create" asp-route-forumId="@Model.ForumId">
+                        Nouveau sujet
+                    </a>
+                }
+                else
+                {
+                    <a class="btn btn-primary" asp-controller="Forums" asp-action="Index">
+                        Choisir un forum pour publier
+                    </a>
+                }
+            }
+            else
+            {
+                <a class="btn btn-outline-primary"
+                   asp-controller="Account"
+                   asp-action="Login"
+                   asp-route-returnUrl="@(Model.ForumId.HasValue
+                        ? Url.Action("Create", "Discussions", new { forumId = Model.ForumId })
+                        : Url.Action("Index", "Forums"))">
+                    Connectez-vous pour publier
+                </a>
+            }
+        </div>
+    </header>
+
+    @if (Model.Discussions.Count == 0)
+    {
+        <div class="static-notice" role="status">Aucune discussion pour le moment.</div>
+    }
+    else
+    {
+        <div class="table-responsive forum-table-scroll">
+            <table class="table align-middle forum-list-table discussion-table">
+                <caption class="visually-hidden">Discussions, forums, auteurs, réponses et dates des derniers messages.</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Sujet et mots-clés</th>
+                        <th scope="col">Forum</th>
+                        <th scope="col">Auteur</th>
+                        <th class="text-end" scope="col">Réponses</th>
+                        <th class="text-end" scope="col">Dernier message</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var discussion in Model.Discussions)
+                    {
+                        <tr>
+                            <td>
+                                <div class="discussion-topic">
+                                    <span class="discussion-topic-indicator" aria-hidden="true"></span>
+                                    <div>
+                                        <a class="discussion-topic-title" asp-controller="Discussions" asp-action="Details" asp-route-id="@discussion.Id">@discussion.Title</a>
+                                        <div class="discussion-topic-tags">
+                                            @foreach (var keyword in discussion.Keywords)
+                                            {
+                                                <span>@keyword</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <a asp-controller="Discussions"
+                                   asp-action="Index"
+                                   asp-route-forumId="@discussion.ForumId">@discussion.ForumTitle</a>
+                            </td>
+                            <td>
+                                <span class="discussion-author">@discussion.Author</span>
+                                <span class="discussion-author-date forum-metadata">@discussion.CreatedAt.ToString("dd MMM · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))</span>
+                            </td>
+                            <td class="text-end discussion-reply-count">@discussion.ReplyCount</td>
+                            <td class="text-end">
+                                <span class="discussion-last-date forum-metadata">@discussion.LastActivity.ToString("dd MMM · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))</span>
+                                <span class="discussion-last-author">par @discussion.LastAuthor</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

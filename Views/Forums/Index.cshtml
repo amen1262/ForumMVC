@@ -1,0 +1,69 @@
+@model ForumMVC.Models.ViewModels.ForumDirectoryViewModel
+@{
+    ViewData["Title"] = "Forums";
+}
+
+<section class="forum-list-page">
+    <header class="forum-list-header">
+        <div>
+            <p class="forum-list-kicker forum-metadata">Répertoire complet</p>
+            <h1 class="forum-list-title">Liste des forums disponibles</h1>
+            <p class="forum-list-intro">Choisissez un forum pour consulter ses discussions.</p>
+        </div>
+        <span class="forum-list-total forum-metadata">@Model.Forums.Count forums</span>
+    </header>
+
+    <div class="forum-list-toolbar">
+        <div class="forum-filter-group" data-forum-filter-group role="group" aria-label="Filtrer les forums par catégorie">
+            <button class="forum-filter-button is-active" type="button" data-forum-filter="all" aria-pressed="true">Tous (@Model.Forums.Count)</button>
+            @foreach (var category in Model.Categories)
+            {
+                <button class="forum-filter-button" type="button" data-forum-filter="@category.Key" aria-pressed="false">@category.Name</button>
+            }
+        </div>
+        <p class="forum-list-result-count forum-metadata" id="forum-result-count" aria-live="polite">@Model.Forums.Count forums affichés</p>
+    </div>
+
+    <div class="table-responsive forum-table-scroll">
+        <table class="table align-middle forum-list-table">
+            <caption class="visually-hidden">Forums, catégories, nombres de sujets et de messages, et dernière activité.</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Forum et description</th>
+                    <th scope="col">Catégorie</th>
+                    <th class="text-end" scope="col">Sujets</th>
+                    <th class="text-end" scope="col">Messages</th>
+                    <th class="text-end" scope="col">Dernière activité</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var forum in Model.Forums)
+                {
+                    <tr data-forum-category="@forum.CategoryKey">
+                        <td>
+                            <a class="forum-list-name" asp-controller="Discussions" asp-action="Index" asp-route-forumId="@forum.Id">@forum.Title</a>
+                            <span class="forum-list-description">@forum.Description</span>
+                        </td>
+                        <td><span class="forum-list-category">@forum.CategoryName</span></td>
+                        <td class="text-end forum-list-number">@forum.TopicCount</td>
+                        <td class="text-end forum-list-number">@forum.MessageCount</td>
+                        <td class="text-end forum-list-date">
+                            @if (forum.LastActivity.HasValue)
+                            {
+                                <time datetime="@forum.LastActivity.Value.ToString("yyyy-MM-ddTHH:mm:ssZ")">@forum.LastActivity.Value.ToString("dd MMM yyyy · HH:mm")</time>
+                            }
+                            else
+                            {
+                                <span>Aucune activité</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/forum-list.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,172 @@
+@model ForumMVC.Models.ViewModels.DiscussionDetailViewModel
+@using System.Globalization
+@using ForumMVC.Infrastructure
+@{
+    ViewData["Title"] = Model.Discussion.Title;
+    var topicAuthorRole = Model.Discussion.AuthorRole == RoleUtilisateur.Moderateur ? "Modérateur" : "Membre";
+    var isModerator = User.IsInRole(nameof(RoleUtilisateur.Moderateur));
+    var currentUserId = User.GetUserId();
+}
+
+<section class="discussion-detail-page">
+    <nav aria-label="Fil d’Ariane">
+        <ol class="breadcrumb discussion-breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Accueil</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Forums" asp-action="Index">Forums</a></li>
+            <li class="breadcrumb-item">
+                <a asp-controller="Discussions" asp-action="Index" asp-route-forumId="@Model.Discussion.ForumId">@Model.Discussion.ForumTitle</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Discussion</li>
+        </ol>
+    </nav>
+
+    @if (TempData["DiscussionMessage"] is string message)
+    {
+        <div class="alert alert-success" role="status">@message</div>
+    }
+
+    <header class="discussion-detail-header">
+        <p class="discussion-list-kicker forum-metadata">@Model.Discussion.CategoryName · @Model.Discussion.ForumTitle</p>
+        <h1 class="discussion-list-title">@Model.Discussion.Title</h1>
+        <div class="discussion-detail-tags" aria-label="Mots-clés">
+            @foreach (var keyword in Model.Discussion.Keywords)
+            {
+                <span>@keyword</span>
+            }
+        </div>
+        <p class="discussion-detail-meta forum-metadata">
+            Sujet proposé par @Model.Discussion.Author ·
+            @Model.Discussion.CreatedAt.ToString("dd MMM yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR")) ·
+            @Model.Discussion.ReplyCount réponses
+            @if (Model.Discussion.DateModified is not null)
+            {
+                <span>· Modifié le @Model.Discussion.DateModified.Value.ToString("dd MMM yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))</span>
+            }
+        </p>
+        @if (User.Identity?.IsAuthenticated == true && (isModerator || currentUserId == Model.Discussion.AuthorId))
+        {
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-primary"
+                   asp-controller="Discussions"
+                   asp-action="Edit"
+                   asp-route-id="@Model.Discussion.Id">Modifier le sujet</a>
+                <form asp-controller="Discussions" asp-action="Delete" asp-route-id="@Model.Discussion.Id" method="post">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer le sujet</button>
+                </form>
+            </div>
+        }
+    </header>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="mb-3">
+            @if (Model.IsSubscribed)
+            {
+                <form asp-controller="Discussions" asp-action="Unsubscribe" asp-route-id="@Model.Discussion.Id" method="post">
+                    <button class="btn btn-outline-secondary" type="submit">Se désabonner</button>
+                </form>
+            }
+            else
+            {
+                <form asp-controller="Discussions" asp-action="Subscribe" asp-route-id="@Model.Discussion.Id" method="post">
+                    <button class="btn btn-outline-primary" type="submit">Suivre cette discussion</button>
+                </form>
+            }
+        </div>
+    }
+
+    <div class="discussion-message-list">
+        <article class="discussion-message discussion-message-original">
+            <header class="discussion-message-header">
+                <div class="discussion-author-block">
+                    <span class="discussion-avatar" aria-hidden="true">@Model.Discussion.Author.Substring(0, 1).ToUpperInvariant()</span>
+                    <div>
+                        <h2 class="discussion-message-author">@Model.Discussion.Author</h2>
+                        <p class="discussion-message-meta forum-metadata">
+                            @Model.Discussion.CreatedAt.ToString("dd MMM yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR")) · Sujet initial
+                            @if (Model.Discussion.DateModified is not null)
+                            {
+                                <span>· Modifié le @Model.Discussion.DateModified.Value.ToString("dd MMM yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))</span>
+                            }
+                        </p>
+                    </div>
+                </div>
+                <span class="discussion-role">@topicAuthorRole</span>
+            </header>
+            <div class="discussion-message-content">
+                <p>@Model.Content</p>
+            </div>
+        </article>
+
+        @for (var index = 0; index < Model.Replies.Count; index++)
+        {
+            var reply = Model.Replies[index];
+            var replyAuthorRole = reply.AuthorRole == RoleUtilisateur.Moderateur ? "Modérateur" : "Membre";
+            <article class="discussion-message">
+                <header class="discussion-message-header">
+                    <div class="discussion-author-block">
+                        <span class="discussion-avatar discussion-avatar-secondary" aria-hidden="true">@reply.Author.Substring(0, 1).ToUpperInvariant()</span>
+                        <div>
+                            <h2 class="discussion-message-author">@reply.Author</h2>
+                            <p class="discussion-message-meta forum-metadata">
+                                @reply.CreatedAt.ToString("dd MMM yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR")) · Réponse @(index + 1)
+                                @if (reply.DateModified is not null)
+                                {
+                                    <span>· Modifiée le @reply.DateModified.Value.ToString("dd MMM yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))</span>
+                                }
+                            </p>
+                        </div>
+                    </div>
+                    <span class="discussion-role">@replyAuthorRole</span>
+                </header>
+                <div class="discussion-message-content">
+                    <p>@reply.Content</p>
+                </div>
+                @if (User.Identity?.IsAuthenticated == true && (isModerator || currentUserId == reply.AuthorId))
+                {
+                    <div class="d-flex gap-2 mt-3">
+                        <a class="btn btn-sm btn-outline-primary"
+                           asp-controller="Discussions"
+                           asp-action="Edit"
+                           asp-route-id="@reply.MessageId">Modifier</a>
+                        <form asp-controller="Discussions" asp-action="Delete" asp-route-id="@reply.MessageId" method="post">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
+                        </form>
+                    </div>
+                }
+            </article>
+        }
+    </div>
+
+    <section class="discussion-reply-form mt-4" aria-labelledby="reply-heading">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <h2 id="reply-heading">Répondre à cette discussion</h2>
+            <form asp-controller="Discussions" asp-action="Reply" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <input asp-for="ReplyForm.DiscussionId" type="hidden" />
+                <div class="mb-3">
+                    <label asp-for="ReplyForm.Content" class="form-label">Votre réponse</label>
+                    <textarea asp-for="ReplyForm.Content"
+                              class="form-control"
+                              rows="5"
+                              maxlength="5000"></textarea>
+                    <span asp-validation-for="ReplyForm.Content" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-primary">Publier la réponse</button>
+            </form>
+        }
+        else
+        {
+            <h2 id="reply-heading">Participer à la discussion</h2>
+            <p>
+                <a asp-controller="Account"
+                   asp-action="Login"
+                   asp-route-returnUrl="@Url.Action("Details", "Discussions", new { id = Model.Discussion.Id })">
+                    Connectez-vous
+                </a>
+                pour publier une réponse.
+            </p>
+        }
+    </section>
+</section>

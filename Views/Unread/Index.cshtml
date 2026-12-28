@@ -1,0 +1,79 @@
+@model ForumMVC.Models.ViewModels.UnreadPageViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Messages non lus";
+}
+
+<section class="unread-page">
+    <header class="feature-page-header">
+        <div>
+            <p class="feature-page-kicker forum-metadata">Discussions suivies</p>
+            <h1 class="feature-page-title">Messages non lus</h1>
+            <p class="feature-page-intro">
+                Les nouveaux messages des discussions auxquelles vous êtes abonné apparaissent ici.
+            </p>
+        </div>
+        <span class="unread-count forum-metadata" aria-live="polite">
+            @Model.Messages.Count message(s) non lu(s)
+        </span>
+    </header>
+
+    @if (TempData["UnreadMessage"] is string notice)
+    {
+        <div class="alert alert-info mt-3" role="status">@notice</div>
+    }
+
+    @if (Model.Messages.Count == 0)
+    {
+        <div class="unread-empty mt-4" role="status">
+            <h2>Vous êtes à jour</h2>
+            <p>Abonnez-vous à une discussion pour suivre ses nouveaux messages.</p>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <form id="mark-selected-form" asp-controller="Unread" asp-action="MarkSelected" method="post">
+                <button type="submit" class="btn btn-primary">
+                    Marquer la sélection comme lue
+                </button>
+            </form>
+            <form asp-controller="Unread" asp-action="MarkAllRead" method="post">
+                <button type="submit" class="btn btn-outline-primary">
+                    Tout marquer comme lu
+                </button>
+            </form>
+        </div>
+        <div class="unread-list mt-4" aria-label="Messages non lus">
+            @foreach (var message in Model.Messages)
+            {
+                <article class="unread-item">
+                    <input class="form-check-input mt-1"
+                           type="checkbox"
+                           name="messageIds"
+                           value="@message.MessageId"
+                           form="mark-selected-form"
+                           aria-label="Sélectionner le message : @message.DiscussionTitle" />
+                    <span class="unread-indicator" aria-hidden="true"></span>
+                    <div class="unread-content">
+                        <p class="unread-meta forum-metadata">
+                            @message.ForumTitle · @message.Author ·
+                            @message.CreatedAt.ToString("dd MMM yyyy · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))
+                        </p>
+                        <h2 class="unread-title">
+                            <a asp-controller="Discussions" asp-action="Details" asp-route-id="@message.DiscussionId">
+                                @message.DiscussionTitle
+                            </a>
+                        </h2>
+                        <p class="unread-excerpt">@message.Content</p>
+                    </div>
+                    <form asp-controller="Unread" asp-action="MarkAsRead" asp-route-id="@message.MessageId" method="post">
+                        <button type="submit" class="btn btn-outline-primary unread-mark-button">
+                            Marquer comme lu
+                        </button>
+                    </form>
+                </article>
+            }
+        </div>
+    }
+</section>

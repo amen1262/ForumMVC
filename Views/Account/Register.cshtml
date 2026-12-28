@@ -1,0 +1,60 @@
+@model ForumMVC.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Inscription";
+}
+
+<section class="auth-page">
+    <div class="auth-card auth-card-wide">
+        <p class="feature-page-kicker forum-metadata">Créer un compte</p>
+        <h1 class="feature-page-title">Inscription</h1>
+        <p class="feature-page-intro">
+            Votre compte sera activé après approbation par un modérateur.
+        </p>
+
+        <div class="static-notice auth-notice" role="note">
+            Les comptes sont conservés en mémoire et seront réinitialisés au redémarrage de l’application.
+        </div>
+
+        <form class="auth-form" asp-controller="Account" asp-action="Register" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+            <div class="mb-3">
+                <label asp-for="Pseudonyme" class="form-label"></label>
+                <input asp-for="Pseudonyme" class="form-control" autocomplete="username"
+                       placeholder="ex. LinaA" />
+                <span asp-validation-for="Pseudonyme" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="email"
+                       placeholder="nom@example.org" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="Password" class="form-label"></label>
+                    <div class="input-group">
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <button class="btn btn-outline-secondary" type="button" data-password-toggle="Password"
+                                aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ConfirmPassword" class="form-label"></label>
+                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                </div>
+            </div>
+            <button class="btn btn-primary w-100" type="submit">Soumettre l’inscription</button>
+        </form>
+
+        <p class="auth-back-link">
+            <a asp-controller="Account" asp-action="Login">Déjà inscrit ? Se connecter</a>
+        </p>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/auth-forms.js" asp-append-version="true"></script>
+}

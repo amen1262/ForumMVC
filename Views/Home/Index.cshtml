@@ -1,0 +1,87 @@
+@model ForumMVC.Models.ViewModels.ForumHomeViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Accueil";
+}
+
+<div class="home-page">
+    <section class="home-intro row align-items-end g-4">
+        <div class="col-lg-8">
+            <p class="home-kicker forum-metadata">Your space. Your voice. Your discussions.</p>
+            <h1 class="home-title">Un espace ouvert pour toutes vos conversations.</h1>
+            <p class="home-lead">
+                Découvrez des idées, partagez vos expériences et échangez autour des sujets qui vous intéressent.
+            </p>
+        </div>
+        <div class="col-lg-4 d-flex flex-wrap gap-2 justify-content-lg-end">
+            <a class="btn btn-outline-primary home-secondary-action" asp-controller="Forums" asp-action="Index">Voir tous les forums</a>
+        </div>
+    </section>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-8">
+            <div class="home-section-heading">
+                <h2 id="domaines">Catégories et forums</h2>
+                <span class="forum-metadata">@Model.Categories.Count catégories</span>
+            </div>
+
+            <div class="home-categories">
+                @foreach (var category in Model.Categories)
+                {
+                    <section class="home-category" aria-labelledby="category-@category.Id">
+                        <div class="home-category-heading">
+                            <div>
+                                <h3 id="category-@category.Id">@category.Name</h3>
+                                <p>@category.Description</p>
+                            </div>
+                            <span class="forum-metadata">@category.Forums.Count forums</span>
+                        </div>
+                        <div class="home-forum-list">
+                            @foreach (var forum in category.Forums)
+                            {
+                                <a class="home-forum-row" asp-controller="Discussions" asp-action="Index" asp-route-forumId="@forum.Id">
+                                    <span>
+                                        <span class="home-forum-name">@forum.Title</span>
+                                        <span class="home-forum-description">@forum.Description</span>
+                                    </span>
+                                    <span class="home-forum-count forum-metadata">
+                                        @forum.TopicCount sujet@(forum.TopicCount == 1 ? "" : "s") ·
+                                        @forum.MessageCount message@(forum.MessageCount == 1 ? "" : "s")
+                                    </span>
+                                </a>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+        </div>
+
+        <aside class="col-lg-4">
+            <section class="home-sidebar-panel" aria-labelledby="recent-title">
+                <div class="home-sidebar-heading">
+                    <h2 id="recent-title">Discussions récentes</h2>
+                    <span class="forum-metadata">Dernière activité</span>
+                </div>
+                <ul class="home-recent-list">
+                    @foreach (var discussion in Model.RecentDiscussions)
+                    {
+                        <li>
+                            <a asp-controller="Discussions" asp-action="Details" asp-route-id="@discussion.Id">
+                                <span class="home-recent-domain forum-metadata">@discussion.ForumTitle</span>
+                                <span class="home-recent-title">@discussion.Title</span>
+                                <span class="home-recent-meta forum-metadata">
+                                    @discussion.LastAuthor · @discussion.LastActivity.ToString("dd MMM · HH:mm", CultureInfo.GetCultureInfo("fr-FR"))
+                                </span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            <section class="home-note" aria-labelledby="forum-purpose-title">
+                <h2 id="forum-purpose-title">La conversation commence avec vous</h2>
+                <p>Présentez une idée, posez une question ou rejoignez une discussion qui vous inspire.</p>
+            </section>
+        </aside>
+    </div>
+</div>
